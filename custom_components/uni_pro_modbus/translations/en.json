@@ -44,19 +44,26 @@
           "remote_url": "Remote endpoint URL (HTTPS)",
           "remote_key": "Remote access key",
           "remote_interval": "Remote push interval (seconds)",
-          "request_pause_ms": "Pause between requests (ms)"
+          "request_pause_ms": "Pause between requests (ms)",
+          "hk_outdoor_sensor": "Heating curve via HA: outdoor temperature sensor",
+          "hk_circuits": "Heating curve via HA: circuits"
         },
         "data_description": {
           "remote_enabled": "Off by default. When on, the current register values are sent to the endpoint below at the chosen interval. Nothing is sent unless you enable this and fill in a URL and key.",
           "remote_url": "The HTTPS address your service provider gave you, e.g. https://uni-api.example.com/ingest.php",
           "remote_key": "The per-site access key your service provider gave you.",
-          "request_pause_ms": "Short pause between two Modbus requests so the bridge and the RS485 bus are not flooded. Default 50 ms; increase (e.g. 100-200 ms) if values drop out sporadically."
+          "request_pause_ms": "Short pause between two Modbus requests so the bridge and the RS485 bus are not flooded. Default 50 ms; increase (e.g. 100-200 ms) if values drop out sporadically.",
+          "hk_outdoor_sensor": "Optional. For systems without an outdoor sensor on the controller: Home Assistant reads this sensor, calculates the set temperature from the weather-curve points stored in the controller (-20/-5/+5/+15 °C) and writes it as the fixed temperature of the selected circuits (at most every 15 min, only on changes of 0.5 K or more). Set the circuit to fixed temperature on the controller. Leave empty = off.",
+          "hk_circuits": "Circuits whose set temperature is written by the heating curve."
         }
       }
     },
     "error": {
       "remote_incomplete": "To enable remote monitoring, both the endpoint URL and the access key are required.",
-      "remote_not_https": "The remote endpoint must start with https:// so measurements are sent encrypted."
+      "remote_not_https": "The remote endpoint must start with https:// so measurements are sent encrypted.",
+      "hk_no_circuit": "Select at least one circuit for the heating curve, or clear the sensor.",
+      "hk_no_sensor": "Select an outdoor temperature sensor for the heating curve.",
+      "hk_circuit_inactive": "Heating-curve circuits must also be selected as active circuits."
     }
   },
   "services": {

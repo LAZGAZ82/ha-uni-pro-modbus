@@ -11,10 +11,13 @@ from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import selector
 
 from .const import (
     CONF_CIRCUITS,
     CONF_CIRCULATION,
+    CONF_HK_CIRCUITS,
+    CONF_HK_SENSOR,
     CONF_DHW,
     CONF_REMOTE_ENABLED,
     CONF_REMOTE_INTERVAL,
@@ -263,6 +266,14 @@ class UniProModbusOptionsFlow(config_entries.OptionsFlow):
                 errors["base"] = "remote_incomplete"
             elif remote_enabled and not remote_url.lower().startswith("https://"):
                 errors["base"] = "remote_not_https"
+            hk_sensor = (user_input.get(CONF_HK_SENSOR) or "").strip()
+            hk_kreise = [int(i) for i in user_input.get(CONF_HK_CIRCUITS, [])]
+            if hk_sensor and not hk_kreise:
+                errors["base"] = "hk_no_circuit"
+            elif hk_kreise and not hk_sensor:
+                errors["base"] = "hk_no_sensor"
+            elif hk_kreise and not set(hk_kreise) <= {int(i) for i in user_input[CONF_CIRCUITS]}:
+                errors["base"] = "hk_circuit_inactive"
 
             if not errors:
                 circuit_indexes = [int(i) for i in user_input[CONF_CIRCUITS]]
@@ -281,6 +292,8 @@ class UniProModbusOptionsFlow(config_entries.OptionsFlow):
                     CONF_REMOTE_INTERVAL: user_input.get(
                         CONF_REMOTE_INTERVAL, DEFAULT_REMOTE_INTERVAL
                     ),
+                    CONF_HK_SENSOR: hk_sensor,
+                    CONF_HK_CIRCUITS: hk_kreise if hk_sensor else [],
                 }
                 return self.async_create_entry(title="", data=options)
 
@@ -339,6 +352,22 @@ class UniProModbusOptionsFlow(config_entries.OptionsFlow):
                 default=rsrc.get(CONF_REMOTE_INTERVAL, DEFAULT_REMOTE_INTERVAL),
             )
         ] = vol.All(int, vol.Range(min=60, max=3600))
+
+        # Heizkurve über HA (opt-in): Außentemperatur aus einem HA-Sensor, Sollwert in die gewählten Kreise.
+        schema_dict[
+            vol.Optional(
+                CONF_HK_SENSOR,
+                description={"suggested_value": rsrc.get(CONF_HK_SENSOR) or None},
+            )
+        ] = selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="temperature")
+        )
+        schema_dict[
+            vol.Optional(
+                CONF_HK_CIRCUITS,
+                default=[str(i) for i in rsrc.get(CONF_HK_CIRCUITS, []) if i in available],
+            )
+        ] = cv.multi_select(circuit_options)
 
         return self.async_show_form(
             step_id="init", data_schema=vol.Schema(schema_dict), errors=errors

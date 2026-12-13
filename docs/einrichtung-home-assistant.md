@@ -108,3 +108,17 @@ Stand: Integration 0.3.1, Kunden-Anleitung v1.5
   Zeitprogramme: siehe [`dashboard_example.yaml`](dashboard_example.yaml).
 - Eine vollständige Liste aller ausgelesenen/beschreibbaren Register steht in
   [`register-abgleich.md`](register-abgleich.md).
+
+## Heizkurve über Home Assistant (ab 0.4.0, optional)
+
+Für Anlagen **ohne Außenfühler an der UNI**, wenn es in Home Assistant schon eine Außentemperatur gibt, z. B. von der Wärmepumpe:
+
+1. Am Regler den Heizkreis auf **Festtemperatur** stellen (Wetterführung aus).
+2. In Home Assistant: Integration → **Konfigurieren**. Bei „Heizkurve über HA: Außentemperatur-Sensor“ den Sensor wählen, bei „Heizkreise“ die Kreise.
+3. Die Integration rechnet mit den **Kurvenpunkten, die in der UNI gespeichert sind** (Sollwert bei −20/−5/+5/+15 °C außen, als Zahlen-Entitäten
+   änderbar), den Sollwert aus. Den schreibt sie als Festtemperatur in den Kreis.
+4. Die neue Entität „COx Heizkurve (HA) Sollwert“ zeigt den berechneten Wert, die Außentemperatur, den Zeitpunkt der letzten Schreibung und den Status.
+
+Sicherungen: Geschrieben wird höchstens alle 15 Minuten und nur ab 0,5 K Änderung, das schont den Reglerspeicher. Ist der Sensor ungültig
+(nicht verfügbar oder außerhalb von −40…50 °C), wird nichts geschrieben und der letzte Sollwert bleibt. Der geschriebene Sollwert liegt immer zwischen 10 und 90 °C.
+Ohne Sensor in den Optionen ist die Funktion aus.

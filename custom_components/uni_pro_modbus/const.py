@@ -60,6 +60,10 @@ CONF_REMOTE_KEY = "remote_key"
 CONF_REMOTE_INTERVAL = "remote_interval"
 DEFAULT_REMOTE_INTERVAL = 300  # seconds
 
+# Heizkurve über Home Assistant (opt-in, 0.4.0): Außentemperatur-Sensor aus HA + Kreise
+CONF_HK_SENSOR = "hk_outdoor_sensor"
+CONF_HK_CIRCUITS = "hk_circuits"
+
 MANUFACTURER = "Kaiser Electronics"
 
 

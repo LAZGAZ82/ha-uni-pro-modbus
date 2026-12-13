@@ -32,7 +32,65 @@ async def async_setup_entry(
         UniProScheduleSensor(coordinator, entry.entry_id, device_name, model_label, sched)
         for sched in active.all_schedules()
     ]
+    heizkurve = store.get("heizkurve")
+    if heizkurve is not None:
+        entities += [
+            UniProHeizkurveSensor(entry.entry_id, device_name, model_label, stand, heizkurve_sensor_id(entry))
+            for stand in heizkurve.staende.values()
+        ]
     async_add_entities(entities)
+
+
+def heizkurve_sensor_id(entry: ConfigEntry) -> str:
+    from .const import CONF_HK_SENSOR
+
+    return {**entry.data, **entry.options}.get(CONF_HK_SENSOR, "")
+
+
+class UniProHeizkurveSensor(SensorEntity):
+    """Sollwert, den die Heizkurve über HA für einen Kreis berechnet (0.4.0)."""
+
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
+    _attr_icon = "mdi:chart-bell-curve-cumulative"
+
+    def __init__(self, entry_id, device_name, model_label, stand, quelle) -> None:
+        self._stand = stand
+        self._quelle = quelle
+        self._attr_unique_id = f"{entry_id}_co{stand.index}_ha_heizkurve"
+        self._attr_name = f"CO{stand.index} Heizkurve (HA) Sollwert"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry_id)}, name=device_name,
+            manufacturer=MANUFACTURER, model=model_label,
+        )
+
+    async def async_added_to_hass(self) -> None:
+        self._stand.zuhoerer.append(self.async_write_ha_state)
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self.async_write_ha_state in self._stand.zuhoerer:
+            self._stand.zuhoerer.remove(self.async_write_ha_state)
+
+    @property
+    def native_value(self):
+        return self._stand.berechnet
+
+    @property
+    def extra_state_attributes(self):
+        from datetime import datetime, timezone
+
+        s = self._stand
+        return {
+            "status": s.status,
+            "aussentemperatur": s.aussen,
+            "aussenfuehler": self._quelle,
+            "zuletzt_geschrieben": s.geschrieben,
+            "zuletzt_geschrieben_um": datetime.fromtimestamp(s.letzte_schreibung, timezone.utc).isoformat()
+            if s.letzte_schreibung else None,
+        }
 
 
 class UniProSensor(UniProModbusEntity, SensorEntity):

@@ -44,19 +44,26 @@
           "remote_url": "Fern-Endpoint-URL (HTTPS)",
           "remote_key": "Fern-Zugangs-Key",
           "remote_interval": "Sende-Intervall Fernwartung (Sekunden)",
-          "request_pause_ms": "Pause zwischen Anfragen (ms)"
+          "request_pause_ms": "Pause zwischen Anfragen (ms)",
+          "hk_outdoor_sensor": "Heizkurve über HA: Außentemperatur-Sensor",
+          "hk_circuits": "Heizkurve über HA: Heizkreise"
         },
         "data_description": {
           "remote_enabled": "Standardmäßig AUS. Wenn aktiviert, werden die aktuellen Registerwerte im gewählten Intervall an den unten eingetragenen Endpoint gesendet. Ohne Aktivierung + URL + Key wird nichts gesendet.",
           "remote_url": "Die HTTPS-Adresse von deinem Dienstanbieter, z. B. https://uni-api.example.com/ingest.php",
           "remote_key": "Der anlagenspezifische Zugangs-Key von deinem Dienstanbieter.",
-          "request_pause_ms": "Kurze Pause zwischen zwei Modbus-Anfragen, damit Bridge und RS485-Bus nicht überlastet werden. Standard 50 ms; bei sporadisch fehlenden Werten erhöhen (z. B. 100–200 ms)."
+          "request_pause_ms": "Kurze Pause zwischen zwei Modbus-Anfragen, damit Bridge und RS485-Bus nicht überlastet werden. Standard 50 ms; bei sporadisch fehlenden Werten erhöhen (z. B. 100–200 ms).",
+          "hk_outdoor_sensor": "Optional. Für Anlagen ohne Außenfühler am Regler: Home Assistant liest diesen Sensor, rechnet mit den Kurvenpunkten aus dem Regler (-20/-5/+5/+15 °C) den Sollwert aus und schreibt ihn als Festtemperatur in die gewählten Kreise (höchstens alle 15 min, nur ab 0,5 K Änderung). Am Regler den Kreis auf Festtemperatur stellen. Leer = aus.",
+          "hk_circuits": "Heizkreise, deren Sollwert die Heizkurve schreibt."
         }
       }
     },
     "error": {
       "remote_incomplete": "Für die Fernwartung werden sowohl Endpoint-URL als auch Zugangs-Key benötigt.",
-      "remote_not_https": "Der Fern-Endpoint muss mit https:// beginnen, damit die Messwerte verschlüsselt gesendet werden."
+      "remote_not_https": "Der Fern-Endpoint muss mit https:// beginnen, damit die Messwerte verschlüsselt gesendet werden.",
+      "hk_no_circuit": "Bitte mindestens einen Heizkreis für die Heizkurve wählen oder den Sensor leeren.",
+      "hk_no_sensor": "Bitte einen Außentemperatur-Sensor für die Heizkurve wählen.",
+      "hk_circuit_inactive": "Heizkreise der Heizkurve müssen auch als aktive Kreise gewählt sein."
     }
   },
   "services": {

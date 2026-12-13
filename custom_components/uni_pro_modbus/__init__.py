@@ -21,6 +21,8 @@ from homeassistant.helpers import entity_registry as er
 from .const import (
     CONF_CIRCUITS,
     CONF_CIRCULATION,
+    CONF_HK_CIRCUITS,
+    CONF_HK_SENSOR,
     CONF_DHW,
     CONF_REMOTE_ENABLED,
     CONF_REMOTE_INTERVAL,
@@ -75,7 +77,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await coordinator.async_config_entry_first_refresh()
 
-    _async_remove_stale_entities(hass, entry, active)
+    _async_remove_stale_entities(hass, entry, active, data)
 
     # Optionales Fern-Monitoring ("Fernwartung") - nur wenn vom Nutzer in den
     # Optionen aktiviert UND mit Endpoint + Key versehen. Aus per Default.
@@ -98,11 +100,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         reporter.start()
         _LOGGER.info("UNI PRO Modbus: Fernwartung aktiv -> %s", data[CONF_REMOTE_URL])
 
+    # Heizkurve über HA (opt-in): nur mit Außentemperatur-Sensor und mindestens einem Kreis.
+    heizkurve = None
+    hk_kreise = [int(i) for i in data.get(CONF_HK_CIRCUITS, []) if int(i) in [c.index for c in active.circuits]]
+    if data.get(CONF_HK_SENSOR) and hk_kreise:
+        from .heizkurve import HeizkurveSteuerung
+
+        heizkurve = HeizkurveSteuerung(hass, coordinator, active, data[CONF_HK_SENSOR], hk_kreise)
+        heizkurve.start()
+        _LOGGER.info("UNI PRO Modbus: Heizkurve über HA aktiv (Sensor %s, Kreise %s)",
+                     data[CONF_HK_SENSOR], hk_kreise)
+
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = {
         "coordinator": coordinator,
         "active": active,
         "reporter": reporter,
+        "heizkurve": heizkurve,
     }
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -114,7 +128,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 def _async_remove_stale_entities(
-    hass: HomeAssistant, entry: ConfigEntry, active: ActiveRegisters
+    hass: HomeAssistant, entry: ConfigEntry, active: ActiveRegisters, data: dict | None = None
 ) -> None:
     """Remove registry entries of circuits/DHW/circulation that were deselected.
 
@@ -126,6 +140,8 @@ def _async_remove_stale_entities(
     """
     expected = {f"{entry.entry_id}_{d.key}" for d in active.all_defs()}
     expected |= {f"{entry.entry_id}_{s.key}" for s in active.all_schedules()}
+    if data and data.get(CONF_HK_SENSOR):
+        expected |= {f"{entry.entry_id}_co{int(i)}_ha_heizkurve" for i in data.get(CONF_HK_CIRCUITS, [])}
     registry = er.async_get(hass)
     stale = [
         ent.entity_id
@@ -226,6 +242,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         reporter = store.get("reporter")
         if reporter is not None:
             reporter.stop()
+        heizkurve = store.get("heizkurve")
+        if heizkurve is not None:
+            heizkurve.stop()
         await store["coordinator"].async_close()
         if not hass.data[DOMAIN]:
             hass.services.async_remove(DOMAIN, SERVICE_SET_SCHEDULE)
